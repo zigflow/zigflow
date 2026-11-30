@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkzigflow=self.webpackChunkzigflow||[]).push([["7043"],{3052(e){e.exports=JSON.parse('{"metadata":{"permalink":"/preview/dependabot-github-actions-github-actions-f1056df22e/articles","page":1,"postsPerPage":10,"totalPages":1,"totalCount":4,"blogDescription":"Blog","blogTitle":"Blog"}}')}}]);

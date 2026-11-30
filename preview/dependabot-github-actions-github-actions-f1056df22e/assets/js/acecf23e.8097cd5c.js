@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkzigflow=self.webpackChunkzigflow||[]).push([["3220"],{1912(e){e.exports=JSON.parse('{"blogBasePath":"/preview/dependabot-github-actions-github-actions-f1056df22e/articles","blogTitle":"Blog","authorsListPath":"/preview/dependabot-github-actions-github-actions-f1056df22e/articles/authors"}')}}]);
