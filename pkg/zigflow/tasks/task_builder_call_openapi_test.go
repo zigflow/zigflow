@@ -48,14 +48,15 @@ func TestCallOpenAPITaskBuilder(t *testing.T) {
 }
 
 func TestCallOpenAPITaskBuilderValidation(t *testing.T) {
+	const documentEndpoint = "document.endpoint"
 	tests := []struct {
 		name   string
 		change func(*model.CallOpenAPI)
 		want   string
 	}{
-		{"missing document", func(task *model.CallOpenAPI) { task.With.Document = nil }, "document.endpoint"},
-		{"missing endpoint", func(task *model.CallOpenAPI) { task.With.Document.Endpoint = nil }, "document.endpoint"},
-		{"empty endpoint", func(task *model.CallOpenAPI) { task.With.Document.Endpoint = &model.Endpoint{} }, "document.endpoint"},
+		{"missing document", func(task *model.CallOpenAPI) { task.With.Document = nil }, documentEndpoint},
+		{"missing endpoint", func(task *model.CallOpenAPI) { task.With.Document.Endpoint = nil }, documentEndpoint},
+		{"empty endpoint", func(task *model.CallOpenAPI) { task.With.Document.Endpoint = &model.Endpoint{} }, documentEndpoint},
 		{"unsupported scheme", func(task *model.CallOpenAPI) {
 			task.With.Document.Endpoint = model.NewEndpoint("file:///tmp/openapi.json")
 		}, "HTTP or HTTPS"},

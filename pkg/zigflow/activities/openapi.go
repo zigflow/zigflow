@@ -39,6 +39,8 @@ func init() {
 
 type CallOpenAPI struct{}
 
+const openAPIParameterBody = "body"
+
 func ValidateOpenAPIArguments(args model.OpenAPIArguments) error {
 	if args.Document == nil || args.Document.Endpoint == nil {
 		return fmt.Errorf("OpenAPI document.endpoint is required")
@@ -64,7 +66,7 @@ func ValidateOpenAPIArguments(args model.OpenAPIArguments) error {
 	if args.Authentication != nil {
 		return fmt.Errorf("OpenAPI authentication is not supported")
 	}
-	if !slices.Contains([]string{"", "content", "response", "raw"}, args.Output) {
+	if !slices.Contains([]string{"", httpOutputContent, "response", httpOutputRaw}, args.Output) {
 		return fmt.Errorf("OpenAPI output must be content, response or raw")
 	}
 	return nil
@@ -99,9 +101,9 @@ func ResolveOpenAPIInputs(task *model.CallOpenAPI, state *utils.State) (*model.C
 	if err != nil {
 		return nil, nil, err
 	}
-	copy := *task
-	copy.With, err = openAPIArgumentsFromTree(resolved)
-	return &copy, inputs, err
+	resolvedTask := *task
+	resolvedTask.With, err = openAPIArgumentsFromTree(resolved)
+	return &resolvedTask, inputs, err
 }
 
 func (c *CallOpenAPI) CallOpenAPIActivity(
@@ -127,7 +129,7 @@ func (c *CallOpenAPI) CallOpenAPIActivity(
 	// Neither resolved values nor strings supplied by the API document are expressions.
 	state.ActivityInputs = &utils.ActivityInputs{}
 	httpTask := &model.CallHTTP{TaskBase: task.TaskBase, Call: "http", With: model.HTTPArguments{
-		Method: http.MethodGet, Endpoint: args.Document.Endpoint, Output: "raw",
+		Method: http.MethodGet, Endpoint: args.Document.Endpoint, Output: httpOutputRaw,
 	}}
 	client := &CallHTTP{}
 	result, err := client.CallHTTPActivity(ctx, httpTask, input, state)
@@ -229,9 +231,9 @@ func openAPIRequest(data []byte, args model.OpenAPIArguments) (model.HTTPArgumen
 	return request, nil
 }
 
-func (d *openAPIDocument) operation(id string) (string, string, *openAPIOperation, error) {
-	var selected *openAPIOperation
-	var selectedPath, selectedMethod string
+func (d *openAPIDocument) operation(id string) (
+	selectedPath, selectedMethod string, selected *openAPIOperation, err error,
+) {
 	for _, path := range slices.Sorted(maps.Keys(d.Paths)) {
 		item := d.Paths[path]
 		if _, ok := item["$ref"]; ok {
@@ -343,14 +345,16 @@ func (o *openAPIOperation) requestBody() error {
 	if o.RequestBody.Ref != "" {
 		return fmt.Errorf("OpenAPI requestBody references are not supported")
 	}
-	if _, ok := o.RequestBody.Content["application/json"]; !ok {
+	if _, ok := o.RequestBody.Content[jsonMediaType]; !ok {
 		return fmt.Errorf("OpenAPI requestBody supports only application/json")
 	}
-	if slices.ContainsFunc(o.Parameters, func(p openAPIParameter) bool { return p.Name == "body" }) {
+	if slices.ContainsFunc(o.Parameters, func(p openAPIParameter) bool { return p.Name == openAPIParameterBody }) {
 		return fmt.Errorf("OpenAPI requestBody conflicts with parameter named body")
 	}
-	o.Parameters = append(o.Parameters, openAPIParameter{Name: "body", In: "body", Required: o.RequestBody.Required})
-	o.Consumes = []string{"application/json"}
+	o.Parameters = append(o.Parameters, openAPIParameter{
+		Name: openAPIParameterBody, In: openAPIParameterBody, Required: o.RequestBody.Required,
+	})
+	o.Consumes = []string{jsonMediaType}
 	return nil
 }
 
@@ -358,7 +362,8 @@ func (o *openAPIOperation) parameters(
 	path string, values map[string]any, request *model.HTTPArguments, headers, query map[string]any,
 ) (string, error) {
 	used := map[string]bool{}
-	for _, p := range o.Parameters {
+	for i := range o.Parameters {
+		p := &o.Parameters[i]
 		if p.Ref != "" {
 			return "", fmt.Errorf("OpenAPI parameter references are not supported")
 		}
@@ -370,7 +375,7 @@ func (o *openAPIOperation) parameters(
 			continue
 		}
 		used[p.Name] = true
-		if p.In == "body" {
+		if p.In == openAPIParameterBody {
 			if err := o.encodeBody(value, request, headers); err != nil {
 				return "", err
 			}
@@ -394,18 +399,18 @@ func (o *openAPIOperation) parameters(
 }
 
 func (o *openAPIOperation) encodeBody(value any, request *model.HTTPArguments, headers map[string]any) error {
-	if len(o.Consumes) > 0 && !slices.Contains(o.Consumes, "application/json") {
+	if len(o.Consumes) > 0 && !slices.Contains(o.Consumes, jsonMediaType) {
 		return fmt.Errorf("OpenAPI body supports only application/json")
 	}
 	body, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
-	request.Body, headers["Content-Type"] = body, "application/json"
+	request.Body, headers["Content-Type"] = body, jsonMediaType
 	return nil
 }
 
-func (p openAPIParameter) place(path string, value any, headers, query map[string]any) (string, error) {
+func (p *openAPIParameter) place(path string, value any, headers, query map[string]any) (string, error) {
 	style := "simple"
 	if p.In == "query" || p.In == "cookie" {
 		style = "form"
@@ -427,6 +432,7 @@ func (p openAPIParameter) place(path string, value any, headers, query map[strin
 	case "header":
 		headers[http.CanonicalHeaderKey(p.Name)] = text
 	case "cookie":
+		// #nosec G124 -- Request Cookie headers do not use Set-Cookie security attributes.
 		cookie := &http.Cookie{Name: p.Name, Value: text}
 		if err := cookie.Valid(); err != nil {
 			return "", fmt.Errorf("invalid OpenAPI cookie: %w", err)

@@ -62,11 +62,13 @@ paths:
         '200': {description: OK}
 `
 
+const openAPITestID = "id"
+
 func openAPITestTask(endpoint string) *model.CallOpenAPI {
 	return &model.CallOpenAPI{Call: "openapi", With: model.OpenAPIArguments{
 		Document:    &model.ExternalResource{Endpoint: model.NewEndpoint(endpoint)},
 		OperationID: "updatePet",
-		Parameters:  map[string]any{"id": "a/b ?#", "body": map[string]any{"name": "Pet"}},
+		Parameters:  map[string]any{openAPITestID: "a/b ?#", "body": map[string]any{"name": "Pet"}},
 	}}
 }
 
@@ -160,9 +162,9 @@ func TestCallOpenAPISwaggerBody(t *testing.T) {
 	}))
 	defer server.Close()
 	task := openAPITestTask(server.URL + "/swagger.json")
-	task.With.Parameters = map[string]any{"id": "${ $input.id }", "pet": map[string]any{"name": "Rex"}}
+	task.With.Parameters = map[string]any{openAPITestID: "${ $input.id }", "pet": map[string]any{"name": "Rex"}}
 	state := utils.NewState()
-	state.Input = map[string]any{"id": 42}
+	state.Input = map[string]any{openAPITestID: 42}
 	value, err := executeOpenAPI(t, task, state)
 	require.NoError(t, err)
 	var got string
@@ -181,7 +183,7 @@ func TestCallOpenAPIErrorsBeforeRequest(t *testing.T) {
 			task.With.OperationID = "missing"
 		}, want: "operationId \"missing\" not found"},
 		{name: "missing required parameter", document: openAPITestDocument, change: func(task *model.CallOpenAPI) {
-			delete(task.With.Parameters, "id")
+			delete(task.With.Parameters, openAPITestID)
 		}, want: "required parameter \"id\""},
 		{name: "unknown parameter", document: openAPITestDocument, change: func(task *model.CallOpenAPI) {
 			task.With.Parameters["typo"] = true
@@ -193,9 +195,11 @@ func TestCallOpenAPIErrorsBeforeRequest(t *testing.T) {
 		{name: "unsupported version", document: `{"openapi":"4.0.0","paths":{}}`, want: "unsupported OpenAPI version"},
 		{name: "duplicate operation", document: `{"openapi":"3.0.3","paths":{
 			"/a":{"get":{"operationId":"updatePet"}},"/b":{"get":{"operationId":"updatePet"}}}}`, want: "duplicate operationId"},
-		{name: "parameter reference", document: `{"openapi":"3.0.3","paths":{
+		{
+			name: "parameter reference", document: `{"openapi":"3.0.3","paths":{
 			"/a":{"get":{"operationId":"updatePet","parameters":[{"$ref":"#/components/parameters/id"}]}}}}`,
-			want: "parameter references are not supported"},
+			want: "parameter references are not supported",
+		},
 		{name: "complex parameter", document: openAPITestDocument, change: func(task *model.CallOpenAPI) {
 			task.With.Parameters["q"] = map[string]any{"nested": true}
 		}, want: "must be a scalar"},
@@ -232,9 +236,14 @@ func TestCallOpenAPIRedirectAndHTTPErrors(t *testing.T) {
 		success      bool
 		nonRetryable bool
 	}{
-		{200, false, true, false}, {302, false, false, true}, {302, true, true, false},
-		{304, false, false, true}, {304, true, true, false},
-		{400, false, false, true}, {429, false, false, false}, {500, false, false, false},
+		{200, false, true, false},
+		{302, false, false, true},
+		{302, true, true, false},
+		{304, false, false, true},
+		{304, true, true, false},
+		{400, false, false, true},
+		{429, false, false, false},
+		{500, false, false, false},
 	} {
 		t.Run(fmt.Sprintf("%d/redirect=%t", tc.status, tc.redirect), func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -274,8 +283,10 @@ func TestOpenAPIRequestServersAndLimits(t *testing.T) {
 	}{
 		{"relative server", `{"openapi":"3.1.0","servers":[{"url":"../v1"}],
 			"paths":{"/pets":{"get":{"operationId":"updatePet"}}}}`, "https://example.com/v1/pets", ""},
-		{"default server", `{"openapi":"3.0.3","paths":{"/pets":{"get":{"operationId":"updatePet"}}}}`,
-			"https://example.com/pets", ""},
+		{
+			"default server", `{"openapi":"3.0.3","paths":{"/pets":{"get":{"operationId":"updatePet"}}}}`,
+			"https://example.com/pets", "",
+		},
 		{"swagger host and scheme", `{"swagger":"2.0","host":"api.example.com","basePath":"/v2","schemes":["http"],
 			"paths":{"/pets":{"get":{"operationId":"updatePet"}}}}`, "http://api.example.com/v2/pets", ""},
 		{"unsupported scheme", `{"openapi":"3.0.3","servers":[{"url":"file:///tmp"}],
@@ -286,8 +297,10 @@ func TestOpenAPIRequestServersAndLimits(t *testing.T) {
 			"requestBody":{"$ref":"#/components/requestBodies/pet"}}}}}`, "", "requestBody references are not supported"},
 		{"multipart body", `{"openapi":"3.0.3","paths":{"/pets":{"post":{"operationId":"updatePet",
 			"requestBody":{"content":{"multipart/form-data":{}}}}}}}`, "", "only application/json"},
-		{"path reference", `{"openapi":"3.0.3","paths":{"/pets":{"$ref":"paths.json#/pets"}}}`, "",
-			"path references are not supported"},
+		{
+			"path reference", `{"openapi":"3.0.3","paths":{"/pets":{"$ref":"paths.json#/pets"}}}`, "",
+			"path references are not supported",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			task := openAPITestTask("https://example.com/spec/openapi.json")

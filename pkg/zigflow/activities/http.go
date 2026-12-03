@@ -50,6 +50,11 @@ const (
 	httpNonRetryable
 )
 
+const (
+	httpOutputContent = "content"
+	httpOutputRaw     = "raw"
+)
+
 // @link: https://github.com/open-workflow-specification/specification/blob/main/dsl-reference.md#http-response
 type HTTPResponse struct {
 	Request    HTTPRequest       `json:"request"`
@@ -128,8 +133,8 @@ func (c *CallHTTP) CallHTTPActivity(ctx context.Context, task *model.CallHTTP, i
 				NextRetryDelay: c.parseRetryAfter(resp.Header.Get("Retry-After")),
 				Details: []any{
 					map[string]any{
-						"statusCode": resp.StatusCode,
-						"content":    content,
+						"statusCode":      resp.StatusCode,
+						httpOutputContent: content,
 					},
 				},
 			},
@@ -141,8 +146,8 @@ func (c *CallHTTP) CallHTTPActivity(ctx context.Context, task *model.CallHTTP, i
 			"CallHTTP non-retryable error",
 			errors.New(resp.Status),
 			map[string]any{
-				"statusCode": resp.StatusCode,
-				"content":    content,
+				"statusCode":      resp.StatusCode,
+				httpOutputContent: content,
 			},
 		)
 	}
@@ -381,7 +386,7 @@ func (c *CallHTTP) parseRetryAfter(value string) time.Duration {
 func ParseOutput(outputType string, httpResp HTTPResponse, raw []byte) any {
 	var output any
 	switch outputType {
-	case "raw":
+	case httpOutputRaw:
 		// Base64 encoded HTTP response content - use the bodyRes
 		output = base64.StdEncoding.EncodeToString(raw)
 	case "response":
@@ -395,7 +400,10 @@ func ParseOutput(outputType string, httpResp HTTPResponse, raw []byte) any {
 	return output
 }
 
-const formMediaType = "application/x-www-form-urlencoded"
+const (
+	formMediaType = "application/x-www-form-urlencoded"
+	jsonMediaType = "application/json"
+)
 
 // headerValue looks up a header case-insensitively, as HTTP header names are
 // not case-sensitive but Go maps are.
@@ -409,7 +417,7 @@ func headerValue(headers map[string]string, name string) string {
 }
 
 func isJSONMediaType(mediaType string) bool {
-	return mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")
+	return mediaType == jsonMediaType || strings.HasSuffix(mediaType, "+json")
 }
 
 // encodeHTTPBody encodes the request body for the declared Content-Type.

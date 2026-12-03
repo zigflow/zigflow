@@ -39,7 +39,8 @@ func BuildSchema(version, format string) (*jsonschema.Schema, error) {
 	call := *s.Defs["callTask"]
 	variants := make([]*jsonschema.Schema, len(call.OneOf), len(call.OneOf)+1)
 	copy(variants, call.OneOf)
-	call.OneOf = append(variants, openAPICall())
+	variants = append(variants, openAPICall())
+	call.OneOf = variants
 	s.Defs["callTask"] = &call
 
 	if _, err := s.Resolve(nil); err != nil {

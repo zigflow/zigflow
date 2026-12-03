@@ -244,9 +244,9 @@ such as `ScheduleToCloseTimeout`, to enforce a maximum execution time.
 
 ### SDK metrics {/*#sdk-metrics*/}
 
-Activity-dispatching tasks (`call: http`, `call: grpc`, `call: openapi`, and `run:` tasks
-of type Container, Script and Shell) are each registered on their worker
-under a name derived from the task's path from the workflow root. For a
+Activity-dispatching tasks (`call: http`, `call: grpc`, `call: openapi`, and
+`run:` tasks of type Container, Script and Shell) are each registered on their
+worker under a name derived from the task's path from the workflow root. For a
 task at the top of a workflow's `do:` list, the registered name is
 `<workflowType>.<taskName>` (for example `call-http.getUser`). For
 nested tasks, the path includes each parent's name, so a task `step`

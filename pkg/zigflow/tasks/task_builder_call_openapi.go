@@ -32,10 +32,12 @@ func NewCallOpenAPITaskBuilder(
 	taskOpts *TaskOpts,
 ) (*CallOpenAPITaskBuilder, error) {
 	return &CallOpenAPITaskBuilder{
-		builder: builder[*model.CallOpenAPI]{
-			doc: doc, eventEmitter: emitter, name: taskName, task: task,
-			taskOpts: taskOpts, temporalWorker: temporalWorker,
-		},
+		doc:            doc,
+		eventEmitter:   emitter,
+		name:           taskName,
+		task:           task,
+		taskOpts:       taskOpts,
+		temporalWorker: temporalWorker,
 	}, nil
 }
 
