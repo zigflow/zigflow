@@ -112,7 +112,11 @@ func (c *CallHTTP) CallHTTPActivity(ctx context.Context, task *model.CallHTTP, i
 		content = string(bodyRes)
 	}
 
-	switch c.classifyHTTPStatus(resp.StatusCode) {
+	status := c.classifyHTTPStatus(resp.StatusCode)
+	if task.With.Redirect && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		status = httpSuccess
+	}
+	switch status {
 	case httpRetryable:
 		logger.Debug("CallHTTP returned retryable error", "statusCode", resp.StatusCode, "responseBody", content)
 		return nil, temporal.NewApplicationErrorWithOptions(

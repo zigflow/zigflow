@@ -7,6 +7,7 @@ The Call task allows you to make calls to external services.
 Use Call when your workflow needs to:
 
 - Make an HTTP request to an external API
+- Call an operation defined in an OpenAPI document
 - Invoke a Temporal activity on another task queue
 - Call a gRPC service
 
@@ -14,7 +15,7 @@ Use Call when your workflow needs to:
 
 | Name | Type | Required | Description |
 | --- | :---: | :---: | --- |
-| call | `string` | `yes` | The name of the function to call. One of `activity` or `http`. |
+| call | `string` | `yes` | The name of the function to call. One of `activity`, `grpc`, `http` or `openapi`. |
 | with | `map` | `no` | A name/value mapping of the parameters to call the function with |
 
 ## Activity
@@ -128,6 +129,78 @@ do:
         endpoint: https://jsonplaceholder.typicode.com/users/2
 ```
 
+## OpenAPI
+
+Call an operation by its `operationId`. Set `call` to `openapi`. The worker
+fetches the JSON or YAML document over HTTP(S) inside the activity, then sends
+the operation's HTTP request. Swagger 2.0 and OpenAPI 3.0/3.1 are supported
+within the limits below. No network access occurs during workflow validation.
+
+### Properties {/*#openapi-properties*/}
+
+| Name | Type | Required | Description |
+| --- | :---: | :---: | --- |
+| document.endpoint | `string`\|`endpoint` | `yes` | HTTP(S) location of the OpenAPI document. |
+| operationId | `string` | `yes` | A unique operation ID in the document. |
+| parameters | `map` | `no` | Parameter names and values. Locations come from the document. |
+| authentication | `object` | `no` | Not supported. Setting this field raises a validation error. |
+| output | `string` | `no` | `content` (default), `response` or base64-encoded `raw`, as for HTTP calls. |
+| redirect | `boolean` | `no` | Follow API redirects when `true`. Defaults to `false`, as for HTTP calls. |
+
+Scalar path, query, header and cookie parameters use their default OpenAPI
+serialisation. Path and query values are URL-escaped. Operation parameters
+override path-level parameters with the same name and location. Missing required
+parameters and unknown parameter names are errors.
+
+For Swagger 2.0, pass a JSON body under the name of the `in: body` parameter.
+For OpenAPI 3, Zigflow maps `parameters.body` to the operation's `requestBody`.
+There is no separate `with.body` field. Only `application/json` request bodies
+are supported. A parameter named `body` cannot coexist with an OpenAPI 3
+`requestBody`.
+
+OpenAPI 3 uses the first server from the operation, path or document, in that
+order, defaulting to `/`. Relative server URLs resolve against the document URL.
+Swagger 2.0 uses `host`, `basePath` and the first declared scheme, falling back
+to the document's host and scheme.
+
+### Example {/*#openapi-example*/}
+
+```yaml
+document:
+  dsl: 1.0.0
+  taskQueue: zigflow
+  workflowType: call-openapi
+  version: 0.0.1
+do:
+  - findPets:
+      call: openapi
+      with:
+        document:
+          endpoint: https://petstore.swagger.io/v2/swagger.json
+        operationId: findPetsByStatus
+        parameters:
+          status: available
+        output: content
+```
+
+### Limits {/*#openapi-limits*/}
+
+- Authentication policies, including document endpoint authentication, are
+  rejected. No credentials are inferred from OpenAPI security schemes.
+- Path, parameter and request-body `$ref` resolution, server variables,
+  non-default parameter styles, array/object parameters, `allowReserved`,
+  parameter `content`, form data and multipart bodies are not supported.
+  Unsupported request constructs raise explicit errors.
+- Request and response schemas are not validated. Schema `$ref` values are
+  not followed. Document validation checks the version and request constructs,
+  not the entire OpenAPI specification.
+- The document must return a successful response without redirection.
+  `redirect` applies to the operation request, not the document download.
+- The document is fetched on each activity attempt. Pin its URL to an immutable
+  version if retries must use the same API definition.
+- Use trusted documents and restrict worker network access. The document's
+  server URLs determine where the worker sends requests.
+
 ## Gotchas
 
 **`with` is evaluated before the activity is scheduled.** The activity receives,
@@ -156,7 +229,8 @@ By default, Zigflow classifies HTTP response codes as follows:
 - `501`: non-retryable error
 
 When `redirect: true`, redirects are followed by the HTTP client, so `3xx`
-responses are typically not returned to the workflow.
+responses are typically not returned to the workflow. A remaining `3xx`
+response, such as `304`, is treated as successful.
 
 Retryable errors use the task's Temporal retry policy. Non-retryable errors fail
 immediately unless handled in a `try` task.
@@ -170,7 +244,7 @@ such as `ScheduleToCloseTimeout`, to enforce a maximum execution time.
 
 ### SDK metrics {/*#sdk-metrics*/}
 
-Activity-dispatching tasks (`call: http`, `call: grpc`, and `run:` tasks
+Activity-dispatching tasks (`call: http`, `call: grpc`, `call: openapi`, and `run:` tasks
 of type Container, Script and Shell) are each registered on their worker
 under a name derived from the task's path from the workflow root. For a
 task at the top of a workflow's `do:` list, the registered name is

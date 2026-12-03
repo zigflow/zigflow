@@ -27,9 +27,9 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/zigflow/schema"
 	"github.com/zigflow/zigflow/docs"
 	"github.com/zigflow/zigflow/examples"
+	"github.com/zigflow/zigflow/pkg/schema"
 )
 
 // taskDocsBaseURL is the canonical website location for a task reference page.

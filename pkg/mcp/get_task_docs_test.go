@@ -22,9 +22,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/zigflow/schema"
 	zigflowdocs "github.com/zigflow/zigflow/docs"
 	zigflowexamples "github.com/zigflow/zigflow/examples"
+	"github.com/zigflow/zigflow/pkg/schema"
 )
 
 func taskDocs(t *testing.T, taskType string) GetTaskDocsOutput {
@@ -73,7 +73,7 @@ func TestGetTaskDocs_Call(t *testing.T) {
 
 func TestGetTaskDocs_CallSubTypesFromSchema(t *testing.T) {
 	out := taskDocs(t, "call")
-	assert.Equal(t, []string{"activity", "grpc", "http"}, out.SubTypes)
+	assert.Equal(t, []string{"activity", "grpc", "http", "openapi"}, out.SubTypes)
 }
 
 func TestGetTaskDocs_CallExamplesFromCatalog(t *testing.T) {
