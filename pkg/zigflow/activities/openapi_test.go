@@ -62,13 +62,16 @@ paths:
         '200': {description: OK}
 `
 
-const openAPITestID = "id"
+const (
+	openAPITestID   = "id"
+	openAPITestName = "name"
+)
 
 func openAPITestTask(endpoint string) *model.CallOpenAPI {
 	return &model.CallOpenAPI{Call: "openapi", With: model.OpenAPIArguments{
 		Document:    &model.ExternalResource{Endpoint: model.NewEndpoint(endpoint)},
 		OperationID: "updatePet",
-		Parameters:  map[string]any{openAPITestID: "a/b ?#", "body": map[string]any{"name": "Pet"}},
+		Parameters:  map[string]any{openAPITestID: "a/b ?#", "body": map[string]any{openAPITestName: "Pet"}},
 	}}
 }
 
@@ -114,7 +117,7 @@ func TestCallOpenAPIParametersAndOutputs(t *testing.T) {
 			task.With.Parameters["q"] = "hello & world"
 			task.With.Parameters["X-Note"] = injectedExpr
 			task.With.Parameters["session"] = "abc"
-			task.With.Parameters["body"] = map[string]any{"name": "Pet", "attempt": inputAttemptExpr}
+			task.With.Parameters["body"] = map[string]any{openAPITestName: "Pet", "attempt": inputAttemptExpr}
 			value, err := executeOpenAPI(t, task, resolvedInputsState("/parameters/body/attempt"))
 			require.NoError(t, err)
 			assert.Equal(t, 1, apiCalls)
@@ -162,7 +165,7 @@ func TestCallOpenAPISwaggerBody(t *testing.T) {
 	}))
 	defer server.Close()
 	task := openAPITestTask(server.URL + "/swagger.json")
-	task.With.Parameters = map[string]any{openAPITestID: "${ $input.id }", "pet": map[string]any{"name": "Rex"}}
+	task.With.Parameters = map[string]any{openAPITestID: "${ $input.id }", "pet": map[string]any{openAPITestName: "Rex"}}
 	state := utils.NewState()
 	state.Input = map[string]any{openAPITestID: 42}
 	value, err := executeOpenAPI(t, task, state)
