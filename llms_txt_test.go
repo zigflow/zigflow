@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zigflow/schema"
+	"github.com/zigflow/zigflow/pkg/schema"
 )
 
 // llmsTxtPath is resolved relative to the repository root, which is the working
