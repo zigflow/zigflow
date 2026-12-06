@@ -172,9 +172,9 @@ func (t *ForTaskBuilder) exec() (TemporalWorkflowFunc, error) {
 	return func(ctx workflow.Context, input any, state *utils.State) (any, error) {
 		logger := workflow.GetLogger(ctx)
 
-		data, err := utils.EvaluateString(t.task.For.In, nil, state)
+		data, err := utils.EvaluateString(t.task.For.In.AsString(), nil, state)
 		if err != nil {
-			logger.Error("Error parsing for task data list", "data", t.task.For.In, "task", t.GetTaskName())
+			logger.Error("Error parsing for task data list", "data", t.task.For.In.AsString(), "task", t.GetTaskName())
 			return nil, fmt.Errorf("error parsing for task data list: %w", err)
 		}
 

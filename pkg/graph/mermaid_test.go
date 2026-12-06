@@ -178,7 +178,7 @@ func TestMermaid_ForNode(t *testing.T) {
 		taskItem("loop", &model.ForTask{
 			For: model.ForTaskConfiguration{
 				Each: "item",
-				In:   "${ $input.list }",
+				In:   model.NewForIn("${ $input.list }"),
 			},
 			Do: &inner,
 		}),

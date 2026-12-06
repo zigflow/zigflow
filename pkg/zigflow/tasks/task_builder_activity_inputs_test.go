@@ -179,16 +179,16 @@ func scheduleRun(t *testing.T, task *model.RunTask) (*model.RunTask, *utils.Stat
 func TestRunShellSchedulesResolvedInputs(t *testing.T) {
 	task := &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 		Command:     "echo",
-		Arguments:   &model.RunArguments{Value: []string{"${ $input.id }", attemptExpr, commentExpr}},
+		Arguments:   []string{"${ $input.id }", attemptExpr, commentExpr},
 		Environment: map[string]string{"TOKEN": injectedExpr, "ATTEMPT": attemptExpr},
 	}}}
 
 	scheduled, activityState := scheduleRun(t, task)
 
-	assert.Equal(t, []string{"2", attemptExpr, injectedExpr}, scheduled.Run.Shell.Arguments.AsSlice())
+	assert.Equal(t, []string{"2", attemptExpr, injectedExpr}, scheduled.Run.Shell.Arguments)
 	assert.Equal(t, map[string]string{"TOKEN": "s3cr3t", "ATTEMPT": attemptExpr}, scheduled.Run.Shell.Environment)
 	assert.Equal(t, []string{"/exec/args/1", "/exec/env/ATTEMPT"}, activityState.ActivityInputs.Deferred)
-	assert.Equal(t, "${ $input.id }", task.Run.Shell.Arguments.AsSlice()[0], "the shared task must not be modified")
+	assert.Equal(t, "${ $input.id }", task.Run.Shell.Arguments[0], "the shared task must not be modified")
 }
 
 func TestRunScriptSchedulesResolvedSource(t *testing.T) {

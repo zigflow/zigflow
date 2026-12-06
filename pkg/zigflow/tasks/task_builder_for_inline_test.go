@@ -47,7 +47,7 @@ func newInlineForBuilder(body TemporalWorkflowFunc) *ForTaskBuilder {
 		eventEmitter: testEvents,
 		name:         testConstInlineForTask,
 		task: &model.ForTask{
-			For: model.ForTaskConfiguration{Each: constDefaultItemVar, At: testConstIdx, In: testConstForRefDataItems},
+			For: model.ForTaskConfiguration{Each: constDefaultItemVar, At: testConstIdx, In: model.NewForIn(testConstForRefDataItems)},
 			Do:  &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
 		inlineBody: body,
@@ -123,7 +123,7 @@ func TestForExecEndPropagatesOutput(t *testing.T) {
 
 func newLoopTask(in, each string, body *model.TaskList) *model.ForTask {
 	return &model.ForTask{
-		For: model.ForTaskConfiguration{Each: each, In: in},
+		For: model.ForTaskConfiguration{Each: each, In: model.NewForIn(in)},
 		Do:  body,
 	}
 }

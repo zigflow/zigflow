@@ -158,7 +158,7 @@ func TestForBuildPropagatesTaskPathToInnerBody(t *testing.T) {
 		taskPath:       []string{"outer_loop"},
 		temporalWorker: w,
 		task: &model.ForTask{
-			For: model.ForTaskConfiguration{In: "[]"},
+			For: model.ForTaskConfiguration{In: model.NewForIn("[]")},
 			Do: &model.TaskList{
 				&model.TaskItem{Key: testConstStep, Task: newTestHTTPTask()},
 			},

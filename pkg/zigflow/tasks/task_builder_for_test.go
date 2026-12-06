@@ -63,7 +63,7 @@ func TestForTaskBuilderAddIterationResult(t *testing.T) {
 				eventEmitter: testEvents,
 				name:         tc.taskName,
 				task: &model.ForTask{
-					For: model.ForTaskConfiguration{In: testConstForDataItems},
+					For: model.ForTaskConfiguration{In: model.NewForIn(testConstForDataItems)},
 					Do:  &model.TaskList{},
 				},
 			}
@@ -137,7 +137,7 @@ func TestForTaskBuilderCheckWhile(t *testing.T) {
 				eventEmitter: testEvents,
 				name:         "for-task",
 				task: &model.ForTask{
-					For:   model.ForTaskConfiguration{In: testConstForDataItems},
+					For:   model.ForTaskConfiguration{In: model.NewForIn(testConstForDataItems)},
 					While: tc.while,
 					Do:    &model.TaskList{},
 				},
@@ -272,7 +272,7 @@ func TestForTaskBuilderIterator(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: testConstValue,
 				At:   testConstIdx,
-				In:   testConstForDataItems,
+				In:   model.NewForIn(testConstForDataItems),
 			},
 			Do: &model.TaskList{
 				&model.TaskItem{Key: "first", Task: &model.DoTask{}},
@@ -319,7 +319,7 @@ func TestForIteratorContextPropagates(t *testing.T) {
 		eventEmitter: testEvents,
 		name:         "ctx-prop",
 		task: &model.ForTask{
-			For: model.ForTaskConfiguration{Each: constDefaultItemVar, At: testConstIdx, In: testConstForDataItems},
+			For: model.ForTaskConfiguration{Each: constDefaultItemVar, At: testConstIdx, In: model.NewForIn(testConstForDataItems)},
 			Do:  &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
 	}
@@ -370,7 +370,7 @@ func TestForIteratorWhileSeesOutput(t *testing.T) {
 		task: &model.ForTask{
 			// Continue while $output.continue is true.
 			While: "${ $output.continue }",
-			For:   model.ForTaskConfiguration{Each: constDefaultItemVar, At: testConstIdx, In: testConstForDataItems},
+			For:   model.ForTaskConfiguration{Each: constDefaultItemVar, At: testConstIdx, In: model.NewForIn(testConstForDataItems)},
 			Do:    &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
 	}
@@ -436,7 +436,7 @@ func TestForExecArrayAccumulatesResults(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: constDefaultItemVar,
 				At:   testConstIdx,
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -483,7 +483,7 @@ func TestForExecObjectAccumulatesResults(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: testConstVal,
 				At:   "key",
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -527,7 +527,7 @@ func TestForExecNumericAccumulatesResults(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: testConstVal,
 				At:   testConstIdx,
-				In:   testConstForRefDataCount,
+				In:   model.NewForIn(testConstForRefDataCount),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -574,7 +574,7 @@ func TestForExecNumericFloat64Whole(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: testConstVal,
 				At:   testConstIdx,
-				In:   testConstForRefDataCount,
+				In:   model.NewForIn(testConstForRefDataCount),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -623,7 +623,7 @@ func TestForExecNumericFloat64Zero(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: testConstVal,
 				At:   testConstIdx,
-				In:   testConstForRefDataCount,
+				In:   model.NewForIn(testConstForRefDataCount),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -671,7 +671,7 @@ func TestForExecNumericFloat64Fractional(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: testConstVal,
 				At:   testConstIdx,
-				In:   testConstForRefDataCount,
+				In:   model.NewForIn(testConstForRefDataCount),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -717,7 +717,7 @@ func TestForExecLoopVarsDoNotLeakToParent(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: constDefaultItemVar,
 				At:   testConstIdx,
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -763,7 +763,7 @@ func TestForExecContextDoesNotLeakToParent(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: constDefaultItemVar,
 				At:   testConstIdx,
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -810,7 +810,7 @@ func TestForExecOutputIsAggregatedResult(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: constDefaultItemVar,
 				At:   testConstIdx,
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -856,7 +856,7 @@ func TestForExecErrorLeavesParentStateUnchanged(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: constDefaultItemVar,
 				At:   testConstIdx,
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},
@@ -914,7 +914,7 @@ func TestForIteratorBodyEndPropagatesErrEnd(t *testing.T) {
 			For: model.ForTaskConfiguration{
 				Each: constDefaultItemVar,
 				At:   testConstIdx,
-				In:   testConstForRefDataItems,
+				In:   model.NewForIn(testConstForRefDataItems),
 			},
 			Do: &model.TaskList{&model.TaskItem{Key: testConstStep, Task: &model.DoTask{}}},
 		},

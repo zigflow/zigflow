@@ -68,7 +68,7 @@ func TestCallShellActivity(t *testing.T) {
 			name: "stdout is returned trimmed",
 			task: &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 				Command:   testShellCmd,
-				Arguments: &model.RunArguments{Value: []string{testShellFlag, "echo hello"}},
+				Arguments: []string{testShellFlag, "echo hello"},
 			}}},
 			state: utils.NewState(),
 			want:  testHello,
@@ -86,7 +86,7 @@ func TestCallShellActivity(t *testing.T) {
 			name: "environment variables are passed through",
 			task: &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 				Command:     testShellCmd,
-				Arguments:   &model.RunArguments{Value: []string{testShellFlag, `printf "%s" "$MY_VAR"`}},
+				Arguments:   []string{testShellFlag, `printf "%s" "$MY_VAR"`},
 				Environment: map[string]string{"MY_VAR": "my-value"},
 			}}},
 			state: utils.NewState(),
@@ -96,7 +96,7 @@ func TestCallShellActivity(t *testing.T) {
 			name: "state expressions in environment are interpolated",
 			task: &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 				Command:     testShellCmd,
-				Arguments:   &model.RunArguments{Value: []string{testShellFlag, `printf "%s" "$OPENAI_API_KEY"`}},
+				Arguments:   []string{testShellFlag, `printf "%s" "$OPENAI_API_KEY"`},
 				Environment: map[string]string{"OPENAI_API_KEY": "${ $env.OPENAI_API_KEY }"},
 			}}},
 			state: func() *utils.State {
@@ -110,7 +110,7 @@ func TestCallShellActivity(t *testing.T) {
 			name: "command field is used as the executable with arguments forwarded",
 			task: &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 				Command:   "echo",
-				Arguments: &model.RunArguments{Value: []string{testHello}},
+				Arguments: []string{testHello},
 			}}},
 			state: utils.NewState(),
 			want:  testHello,
@@ -119,7 +119,7 @@ func TestCallShellActivity(t *testing.T) {
 			name: "non-zero exit code is surfaced as error",
 			task: &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 				Command:   testShellCmd,
-				Arguments: &model.RunArguments{Value: []string{testShellFlag, "exit 1"}},
+				Arguments: []string{testShellFlag, "exit 1"},
 			}}},
 			state:   utils.NewState(),
 			wantErr: true,
