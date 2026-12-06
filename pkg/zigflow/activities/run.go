@@ -184,7 +184,7 @@ func (r *Run) CallShellActivity(ctx context.Context, task *model.RunTask, input 
 	return r.runExecCommand(
 		ctx,
 		[]string{task.Run.Shell.Command},
-		task.Run.Shell.Arguments,
+		shellRunArguments(task.Run.Shell.Arguments),
 		task.Run.Shell.Environment,
 		state,
 		"",

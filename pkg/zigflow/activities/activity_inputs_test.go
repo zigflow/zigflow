@@ -92,7 +92,7 @@ func TestCallHTTPActivityEvaluatesOnlyDeferredInputs(t *testing.T) {
 func TestCallShellActivityEvaluatesOnlyDeferredInputs(t *testing.T) {
 	task := &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
 		Command:   echoCommand,
-		Arguments: &model.RunArguments{Value: []string{injectedExpr, inputAttemptExpr}},
+		Arguments: []string{injectedExpr, inputAttemptExpr},
 	}}}
 
 	legacy := resolvedInputsState()
@@ -310,7 +310,7 @@ func TestCallShellActivityPrintsTheSameArgumentsAsBefore(t *testing.T) {
 
 	for _, expr := range resolvedValueExprs {
 		task := &model.RunTask{Run: model.RunTaskConfiguration{Shell: &model.Shell{
-			Command: echoCommand, Arguments: &model.RunArguments{Value: []string{expr}},
+			Command: echoCommand, Arguments: []string{expr},
 		}}}
 		state := numbersState(t)
 

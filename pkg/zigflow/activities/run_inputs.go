@@ -58,7 +58,9 @@ func ResolveRunInputs(
 	switch {
 	case run.Shell != nil:
 		shell := *run.Shell
-		shell.Arguments, shell.Environment = applyExecInputs(shell.Arguments, shell.Environment, tree[runInputExec])
+		args, env := applyExecInputs(shellRunArguments(shell.Arguments), shell.Environment, tree[runInputExec])
+		shell.Arguments = runArgumentsSlice(args)
+		shell.Environment = env
 		run.Shell = &shell
 	case run.Script != nil:
 		script := *run.Script
@@ -96,7 +98,7 @@ func runInputs(task *model.RunTask, runtime ContainerRuntime) map[string]any {
 	tree := map[string]any{}
 	switch {
 	case run.Shell != nil:
-		tree[runInputExec] = execInputs(run.Shell.Arguments, run.Shell.Environment)
+		tree[runInputExec] = execInputs(shellRunArguments(run.Shell.Arguments), run.Shell.Environment)
 	case run.Script != nil:
 		tree[runInputExec] = execInputs(run.Script.Arguments, run.Script.Environment)
 		if ext := run.Script.External; ext != nil && ext.Endpoint != nil {
@@ -139,6 +141,23 @@ func applyExecInputs(
 		resolvedEnv, _ = exec[execEnv].(map[string]string)
 	}
 	return resolvedArgs, resolvedEnv
+}
+
+// shellRunArguments adapts a shell's list-form arguments, which the SDK stores
+// as a plain slice, to the RunArguments shape the exec helpers take.
+func shellRunArguments(args []string) *model.RunArguments {
+	if args == nil {
+		return nil
+	}
+	return &model.RunArguments{Value: args}
+}
+
+// runArgumentsSlice is the inverse of shellRunArguments; it is nil-safe.
+func runArgumentsSlice(args *model.RunArguments) []string {
+	if args == nil {
+		return nil
+	}
+	return args.AsSlice()
 }
 
 // asStrings formats evaluated arguments the way the run activities pass them on.
