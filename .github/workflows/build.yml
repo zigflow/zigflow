@@ -189,6 +189,49 @@ jobs:
       - name: Run tests
         run: task e2e
 
+  e2e_central_fast:
+    runs-on: ubuntu-latest
+    env:
+      ZIGGY_EXAMPLE_ENVVAR: some-example-envvar
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Go generate
+        run: go generate ./...
+
+      - name: Start Temporal-compatible server (fluxd)
+        uses: flux-systems-dev/flux@main
+
+      - name: Start HTTP mock
+        run: |
+          docker compose -f ./tests/e2e/compose.yaml up -d http_mock
+          HTTP_MOCK_ADDR=$(docker compose -f ./tests/e2e/compose.yaml port http_mock 8888)
+          READY=false
+          for _ in $(seq 1 150); do
+            if curl -fsS "http://${HTTP_MOCK_ADDR}/posts" >/dev/null 2>&1; then
+              READY=true
+              break
+            fi
+            sleep 0.2
+          done
+          if [ "${READY}" != "true" ]; then
+            docker compose -f ./tests/e2e/compose.yaml logs http_mock || true
+            exit 1
+          fi
+          echo "ZIGGY_HTTP_MOCK=${HTTP_MOCK_ADDR}" >> "$GITHUB_ENV"
+
+      - name: Run central E2E tests
+        run: go test -v -tags=e2e ./tests/e2e/...
+
+      - name: Stop HTTP mock
+        if: always()
+        run: docker compose -f ./tests/e2e/compose.yaml down
+
   # Checks common to all charts
   helm:
     runs-on: ubuntu-latest
