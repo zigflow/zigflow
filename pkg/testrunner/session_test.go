@@ -17,12 +17,19 @@
 package testrunner
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/zigflow/zigflow/pkg/zigflow/activities"
 	"github.com/zigflow/zigflow/pkg/zigflow/tasks"
+	commonpb "go.temporal.io/api/common/v1"
+	workflowpb "go.temporal.io/api/workflow/v1"
+	"go.temporal.io/api/workflowservice/v1"
+	"go.temporal.io/sdk/mocks"
 )
 
 func TestSessionTaskOptionsPreservesCallerConfiguration(t *testing.T) {
@@ -45,4 +52,22 @@ func TestSessionTaskOptionsRejectsInvalidRuntime(t *testing.T) {
 	options, err := sessionTaskOptions(&tasks.TaskOpts{Run: &tasks.RunTaskOpts{Runtime: "invalid"}})
 	require.ErrorContains(t, err, "invalid container runtime")
 	assert.Nil(t, options)
+}
+
+func TestCloseOpenQueueExecutionsFindsLateVisibleChild(t *testing.T) {
+	c := new(mocks.Client)
+	empty := &workflowservice.ListWorkflowExecutionsResponse{}
+	child := &workflowservice.ListWorkflowExecutionsResponse{Executions: []*workflowpb.WorkflowExecutionInfo{
+		{Execution: &commonpb.WorkflowExecution{WorkflowId: "late-child"}},
+	}}
+	c.On("ListWorkflow", mock.Anything, mock.Anything).Return(empty, nil).Once()
+	c.On("ListWorkflow", mock.Anything, mock.Anything).Return(child, nil).Once()
+	c.On("ListWorkflow", mock.Anything, mock.Anything).Return(empty, nil).Twice()
+	c.On("TerminateWorkflow", mock.Anything, "late-child", "", "test cleanup").Return(nil).Once()
+
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	s := &session{client: c, taskQueue: TaskQueuePrefix + "late-child"}
+	require.NoError(t, s.closeOpenQueueExecutions(ctx, "test cleanup"))
+	c.AssertExpectations(t)
 }
