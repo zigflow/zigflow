@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/open-workflow-specification/sdk-go/v4/model"
@@ -106,28 +107,44 @@ func (s *session) closeChildExecutions(ctx context.Context, rootID, reason strin
 
 func (s *session) closeOpenQueueExecutions(ctx context.Context, reason string) error {
 	var cleanupErr error
-	var nextPage []byte
+	emptyScans := 0
 	for {
-		listed, err := s.client.ListWorkflow(ctx, &workflowservice.ListWorkflowExecutionsRequest{
-			Query:         fmt.Sprintf("TaskQueue = '%s' AND ExecutionStatus = 'Running'", strings.ReplaceAll(s.taskQueue, "'", "''")),
-			NextPageToken: nextPage,
-		})
-		if err != nil {
-			cleanupErr = errors.Join(cleanupErr, fmt.Errorf("list open test workflows: %w", err))
-			break
-		}
-		for _, execution := range listed.GetExecutions() {
-			id := execution.GetExecution().GetWorkflowId()
-			if err := terminateTestWorkflow(ctx, s.client, id, reason); err != nil {
-				cleanupErr = errors.Join(cleanupErr, err)
+		var nextPage []byte
+		openCount := 0
+		for {
+			listed, err := s.client.ListWorkflow(ctx, &workflowservice.ListWorkflowExecutionsRequest{
+				Query:         fmt.Sprintf("TaskQueue = '%s' AND ExecutionStatus = 'Running'", strings.ReplaceAll(s.taskQueue, "'", "''")),
+				NextPageToken: nextPage,
+			})
+			if err != nil {
+				return errors.Join(cleanupErr, fmt.Errorf("list open test workflows: %w", err))
+			}
+			for _, execution := range listed.GetExecutions() {
+				openCount++
+				id := execution.GetExecution().GetWorkflowId()
+				if err := terminateTestWorkflow(ctx, s.client, id, reason); err != nil {
+					cleanupErr = errors.Join(cleanupErr, err)
+				}
+			}
+			nextPage = listed.GetNextPageToken()
+			if len(nextPage) == 0 {
+				break
 			}
 		}
-		nextPage = listed.GetNextPageToken()
-		if len(nextPage) == 0 {
-			break
+		if openCount == 0 {
+			emptyScans++
+			if emptyScans == 2 {
+				return cleanupErr
+			}
+		} else {
+			emptyScans = 0
+		}
+		select {
+		case <-ctx.Done():
+			return errors.Join(cleanupErr, fmt.Errorf("wait for test queue cleanup: %w", ctx.Err()))
+		case <-time.After(100 * time.Millisecond):
 		}
 	}
-	return cleanupErr
 }
 
 func startSession(ctx context.Context, wf *model.Workflow, cfg *Config) (*session, error) {

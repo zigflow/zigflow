@@ -26,6 +26,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/open-workflow-specification/sdk-go/v4/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -97,14 +98,16 @@ func TestRunBytesTerminatesAmbiguousStart(t *testing.T) {
 	var acceptedID, terminatedID string
 	c.On("ExecuteWorkflow", mock.Anything, mock.Anything, "ambiguous-start", mock.Anything).
 		Run(func(args mock.Arguments) {
-			acceptedID = args.Get(1).(client.StartWorkflowOptions).ID
+			options := args.Get(1).(client.StartWorkflowOptions)
+			acceptedID = options.ID
+			require.True(t, options.WorkflowExecutionErrorWhenAlreadyStarted)
 		}).Return(nil, context.DeadlineExceeded).Once()
 	c.On("TerminateWorkflow", mock.Anything, mock.Anything, "", testFailedTerminateReason).
 		Run(func(args mock.Arguments) { terminatedID = args.String(1) }).Return(nil).Once()
 	c.On("GetWorkflowHistory", mock.Anything, mock.Anything, "", false, enumspb.HISTORY_EVENT_FILTER_TYPE_ALL_EVENT).
 		Return(emptyHistory{}).Once()
 	c.On("ListWorkflow", mock.Anything, mock.Anything).
-		Return(&workflowservice.ListWorkflowExecutionsResponse{}, nil).Once()
+		Return(&workflowservice.ListWorkflowExecutionsResponse{}, nil).Twice()
 	c.On("Close").Return().Once()
 	definition := []byte(`document:
   dsl: 1.0.0
@@ -132,7 +135,9 @@ do:
 
 func TestNewWorkflowID(t *testing.T) {
 	id := NewWorkflowID("hello-world")
-	assert.Contains(t, id, "hello-world-")
+	require.True(t, strings.HasPrefix(id, "hello-world-"))
+	_, err := uuid.Parse(strings.TrimPrefix(id, "hello-world-"))
+	require.NoError(t, err)
 }
 
 func TestHistoryURL(t *testing.T) {

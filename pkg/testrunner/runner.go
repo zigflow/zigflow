@@ -176,8 +176,9 @@ func runBytesWithSession(
 
 	workflowID := NewWorkflowID(workflowType)
 	we, err := session.client.ExecuteWorkflow(runCtx, client.StartWorkflowOptions{
-		ID:        workflowID,
-		TaskQueue: session.taskQueue,
+		ID:                                       workflowID,
+		TaskQueue:                                session.taskQueue,
+		WorkflowExecutionErrorWhenAlreadyStarted: true,
 	}, workflowType, cfg.Input)
 	if err != nil {
 		res := &Result{
@@ -335,8 +336,7 @@ func ParseInputJSON(raw string) (any, error) {
 
 // NewWorkflowID returns a unique workflow id for a test run.
 func NewWorkflowID(workflowType string) string {
-	shortID, _, _ := strings.Cut(uuid.NewString(), "-")
-	return fmt.Sprintf("%s-%s", workflowType, shortID)
+	return fmt.Sprintf("%s-%s", workflowType, uuid.NewString())
 }
 
 // HistoryURL builds a Temporal Web UI link to workflow history.

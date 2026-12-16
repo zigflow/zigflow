@@ -177,12 +177,20 @@ do:
 	require.NotNil(t, result)
 	require.Equal(t, testrunner.StatusCompleted, result.Status, "run error: %v", result.Err)
 
-	listed, err := c.ListWorkflow(t.Context(), &workflowservice.ListWorkflowExecutionsRequest{
-		Query: fmt.Sprintf("TaskQueue = '%s' AND ExecutionStatus = 'Running'", result.TaskQueue),
-	})
-	require.NoError(t, err)
-	for _, execution := range listed.GetExecutions() {
-		_ = c.TerminateWorkflow(t.Context(), execution.GetExecution().GetWorkflowId(), "", "test cleanup")
+	history := c.GetWorkflowHistory(t.Context(), result.WorkflowID, result.RunID, false, enumspb.HISTORY_EVENT_FILTER_TYPE_ALL_EVENT)
+	var childIDs []string
+	for history.HasNext() {
+		event, err := history.Next()
+		require.NoError(t, err)
+		if started := event.GetChildWorkflowExecutionStartedEventAttributes(); started != nil {
+			childIDs = append(childIDs, started.GetWorkflowExecution().GetWorkflowId())
+		}
 	}
-	assert.Empty(t, listed.GetExecutions(), "all executions on the test queue must be closed before the worker stops")
+	require.NotEmpty(t, childIDs, "the parent must start an unawaited child")
+	for _, childID := range childIDs {
+		defer func() { _ = c.TerminateWorkflow(context.Background(), childID, "", "test cleanup") }()
+		child, err := c.DescribeWorkflow(t.Context(), childID, "")
+		require.NoError(t, err)
+		assert.Equal(t, enumspb.WORKFLOW_EXECUTION_STATUS_TERMINATED, child.Status)
+	}
 }
