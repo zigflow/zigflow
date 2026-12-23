@@ -56,7 +56,24 @@ func WithEvent(f func(*sdk.Event)) Option {
 	}
 }
 
+// hasEnabledClient reports whether at least one client sends events.
+func (e *Events) hasEnabledClient() bool {
+	for _, c := range e.Clients {
+		if !c.Disabled {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (e *Events) Emit(ctx context.Context, eventType string, opts ...Option) {
+	// The options encode the workflow state. This runs inside the workflow, so
+	// don't build an event that no client would send.
+	if !e.hasEnabledClient() {
+		return
+	}
+
 	event := sdk.NewEvent()
 
 	for _, o := range opts {
