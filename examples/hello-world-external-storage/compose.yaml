@@ -6,7 +6,7 @@ services:
       - 9001:9001
     environment:
       RUSTFS_ACCESS_KEY: test
-      RUSTFS_SECRET_KEY: test
+      RUSTFS_SECRET_KEY: testtest
 
   s3-init:
     image: rustfs/rc:latest
@@ -14,7 +14,7 @@ services:
       - s3
     environment:
       RUSTFS_ACCESS_KEY: test
-      RUSTFS_SECRET_KEY: test
+      RUSTFS_SECRET_KEY: testtest
       BUCKET_NAME: zigflow
     entrypoint:
       - /bin/sh
@@ -43,7 +43,7 @@ services:
       target: builder
     environment:
       AWS_ACCESS_KEY_ID: test
-      AWS_SECRET_ACCESS_KEY: test
+      AWS_SECRET_ACCESS_KEY: testtest
       CONVERT_FAILURE_DATA: false
       EXTERNAL_STORAGE: s3
       EXTERNAL_STORAGE_PAYLOAD_SIZE_THRESHOLD: 1 # Send everything to S3 - defaults to 256kb if not set
