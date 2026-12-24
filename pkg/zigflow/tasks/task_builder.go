@@ -296,6 +296,8 @@ func NewTaskBuilder(
 		b, err = NewCallGRPCTaskBuilder(temporalWorker, t, taskName, doc, emitter, taskOpts)
 	case *model.CallHTTP:
 		b, err = NewCallHTTPTaskBuilder(temporalWorker, t, taskName, doc, emitter, taskOpts)
+	case *model.CallOpenAPI:
+		b, err = NewCallOpenAPITaskBuilder(temporalWorker, t, taskName, doc, emitter, taskOpts)
 	case *model.DoTask:
 		b, err = NewDoTaskBuilder(temporalWorker, t, taskName, doc, emitter, taskOpts)
 	case *model.ForTask:
@@ -336,6 +338,7 @@ var (
 	_ TaskBuilder = &CallActivityTaskBuilder{}
 	_ TaskBuilder = &CallGRPCTaskBuilder{}
 	_ TaskBuilder = &CallHTTPTaskBuilder{}
+	_ TaskBuilder = &CallOpenAPITaskBuilder{}
 	_ TaskBuilder = &DoTaskBuilder{}
 	_ TaskBuilder = &ForTaskBuilder{}
 	_ TaskBuilder = &ForkTaskBuilder{}

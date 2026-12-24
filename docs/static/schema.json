@@ -344,6 +344,66 @@
               }
             }
           ]
+        },
+        {
+          "type": "object",
+          "title": "CallOpenAPI",
+          "description": "Defines the OpenAPI operation to call.",
+          "required": [
+            "call",
+            "with"
+          ],
+          "unevaluatedProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/taskBase"
+            },
+            {
+              "properties": {
+                "call": {
+                  "type": "string",
+                  "const": "openapi"
+                },
+                "with": {
+                  "type": "object",
+                  "properties": {
+                    "authentication": {
+                      "type": "object"
+                    },
+                    "document": {
+                      "$ref": "#/$defs/externalResource"
+                    },
+                    "operationId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "output": {
+                      "type": "string",
+                      "enum": [
+                        "raw",
+                        "content",
+                        "response"
+                      ]
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "redirect": {
+                      "type": "boolean"
+                    }
+                  },
+                  "title": "OpenAPIArguments",
+                  "description": "The OpenAPI call arguments.",
+                  "required": [
+                    "document",
+                    "operationId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ]
         }
       ]
     },

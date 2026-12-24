@@ -161,6 +161,46 @@ $defs:
       title: CallHTTP
       type: object
       unevaluatedProperties: false
+    - allOf:
+      - $ref: '#/$defs/taskBase'
+      - properties:
+          call:
+            const: openapi
+            type: string
+          with:
+            additionalProperties: false
+            description: The OpenAPI call arguments.
+            properties:
+              authentication:
+                type: object
+              document:
+                $ref: '#/$defs/externalResource'
+              operationId:
+                minLength: 1
+                type: string
+              output:
+                enum:
+                - raw
+                - content
+                - response
+                type: string
+              parameters:
+                additionalProperties: true
+                type: object
+              redirect:
+                type: boolean
+            required:
+            - document
+            - operationId
+            title: OpenAPIArguments
+            type: object
+      description: Defines the OpenAPI operation to call.
+      required:
+      - call
+      - with
+      title: CallOpenAPI
+      type: object
+      unevaluatedProperties: false
     title: CallTask
   commonMetadata:
     additionalProperties: true
