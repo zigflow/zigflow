@@ -43,8 +43,9 @@ const s3Port = "9000/tcp"
 // Credentials the object store is started with. They are fixed rather than
 // generated because the point of the test is the wiring, not the secrets.
 const (
-	s3AccessKeyID     = "test"
-	s3SecretAccessKey = "test"
+	s3AccessKeyID = "test"
+	// s3SecretAccessKey is 8 characters because RustFS rejects a shorter one.
+	s3SecretAccessKey = "testtest"
 	// s3Region is required by the AWS SDK even though the server ignores it.
 	s3Region = "us-east-1"
 )
