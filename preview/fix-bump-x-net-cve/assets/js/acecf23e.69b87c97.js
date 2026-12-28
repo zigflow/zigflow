@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkzigflow=self.webpackChunkzigflow||[]).push([["3220"],{1912(e){e.exports=JSON.parse('{"blogBasePath":"/preview/fix-bump-x-net-cve/articles","blogTitle":"Blog","authorsListPath":"/preview/fix-bump-x-net-cve/articles/authors"}')}}]);
