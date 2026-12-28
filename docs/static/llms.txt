@@ -123,8 +123,16 @@ data is `set`, and a script, command or child workflow is `run`. There is no
 
 ### `call` sub-types
 
-The `call` value selects the sub-type. Zigflow supports exactly three:
-`activity`, `grpc` or `http`. There is no `openapi` or `asyncapi` call.
+The `call` value selects the sub-type. Zigflow supports exactly four:
+`activity`, `grpc`, `http` or `openapi`. There is no `asyncapi` call.
+
+An OpenAPI call uses `with.document.endpoint` (HTTP(S)), `with.operationId`
+and optional `with.parameters`. Swagger 2.0 and OpenAPI 3.0/3.1 documents
+are supported. Parameters are scalar path/query/header/cookie values; JSON
+bodies use the Swagger body parameter's name or `parameters.body` for OpenAPI 3.
+Authentication policies, request references, server variables and complex
+parameter serialisation are unsupported and rejected. Request/response schema
+validation is not performed. Output and redirect behave as for HTTP calls.
 
 An HTTP call uses `with.method` and `with.endpoint`. The field is `endpoint`,
 not `url`:
